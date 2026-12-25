@@ -51,7 +51,7 @@
     </div>
     <div id="hud-weapon-desc" class="status-desc">起手极快的三段斩击，战技为居合突进斩，可随时闪避打断。</div>
     <div class="status-metrics">
-      <span>当前动作：<b id="hud-current-anim">Sword_Idle</b></span>
+      <span>当前动作：<b id="hud-current-anim">持剑·战斗待机</b></span>
       <span>总伤害：<b id="hud-total-dmg">0</b></span>
     </div>
   </section>
@@ -62,25 +62,66 @@
     <div id="combo-label" class="combo-label">灵动连斩</div>
   </div>
 
-  <!-- 侧边抽屉 1：80+ 骨骼动作库浏览器 -->
+  <!-- 侧边抽屉 1：85 个骨骼动作中文库与详细预览台 -->
   <aside id="drawer-anims" class="side-drawer hidden" aria-label="骨骼动作库浏览器">
     <div class="drawer-header">
       <span class="drawer-title">标准素体动作库 (<span id="anim-total-count">0</span>)</span>
       <button id="close-anims" class="drawer-close" type="button" aria-label="关闭">✕</button>
     </div>
     <div class="drawer-body">
-      <div id="anim-filter-tabs" class="anim-filter-tabs"></div>
-      <input id="anim-search" class="anim-search" type="search" placeholder="搜索动作名（如 Sword / Roll / Ninja）..." />
-      <div class="param-group">
-        <div class="param-label-row">
-          <span>预览播放倍速</span>
-          <span id="anim-preview-speed-val" class="param-val">1.00x</span>
+      <!-- 当前动作详细预览控制台 -->
+      <section id="anim-detail-card" class="anim-detail-card">
+        <div class="anim-detail-top">
+          <div id="anim-detail-title" class="anim-detail-title">持剑·战斗待机</div>
+          <div class="anim-detail-badges">
+            <span id="anim-detail-cat" class="anim-badge">刀剑/近战</span>
+            <span id="anim-detail-loop" class="anim-badge subtle">循环</span>
+          </div>
         </div>
-        <input id="anim-preview-speed" class="param-slider" type="range" min="0.2" max="2.0" step="0.05" value="1.0" />
-      </div>
-      <div class="preset-row">
-        <button id="btn-exit-preview" class="mini-btn" type="button">退出动作预览（恢复自由战斗）</button>
-      </div>
+        <p id="anim-detail-desc" class="anim-detail-desc">点击下方任意动作即可在画面中实时演示，支持慢放、逐帧拖动进度条、特写与 360° 环绕查看。</p>
+        <div class="anim-detail-meta">
+          <span>原名：<code id="anim-detail-id">Sword_Idle</code></span>
+          <span id="anim-timeline-time" class="param-val">0.00s / 0.00s</span>
+        </div>
+
+        <input id="anim-timeline" class="param-slider anim-timeline-slider" type="range" min="0" max="1" step="0.001" value="0" aria-label="动作播放进度条" />
+
+        <div class="anim-ctrl-grid">
+          <button id="btn-anim-prev" class="mini-btn" type="button">上一个</button>
+          <button id="btn-anim-playpause" class="mini-btn primary" type="button">暂停</button>
+          <button id="btn-anim-replay" class="mini-btn" type="button">重播</button>
+          <button id="btn-anim-next" class="mini-btn" type="button">下一个</button>
+        </div>
+
+        <div class="anim-ctrl-grid">
+          <button id="btn-anim-step-back" class="mini-btn" type="button">-0.05秒</button>
+          <button id="btn-anim-step-fwd" class="mini-btn" type="button">+0.05秒</button>
+          <button id="btn-anim-closeup" class="mini-btn" type="button">特写视角</button>
+          <button id="btn-anim-orbit" class="mini-btn" type="button">360°环绕</button>
+        </div>
+
+        <div class="param-group" style="margin-top: 8px; margin-bottom: 6px;">
+          <div class="param-label-row">
+            <span>播放倍速</span>
+            <span id="anim-preview-speed-val" class="param-val">1.00x</span>
+          </div>
+          <input id="anim-preview-speed" class="param-slider" type="range" min="0.15" max="2.0" step="0.05" value="1.0" />
+          <div class="anim-speed-presets">
+            <button class="mini-btn" data-anim-speed="0.25" type="button">0.25x 极慢</button>
+            <button class="mini-btn" data-anim-speed="0.5" type="button">0.5x 慢放</button>
+            <button class="mini-btn primary" data-anim-speed="1.0" type="button">1.0x 正常</button>
+            <button class="mini-btn" data-anim-speed="1.5" type="button">1.5x 加速</button>
+          </div>
+        </div>
+
+        <div class="preset-row" style="margin-bottom: 0;">
+          <button id="btn-anim-loop-toggle" class="mini-btn" type="button">循环：开</button>
+          <button id="btn-exit-preview" class="mini-btn" type="button">退出预览（恢复战斗）</button>
+        </div>
+      </section>
+
+      <div id="anim-filter-tabs" class="anim-filter-tabs"></div>
+      <input id="anim-search" class="anim-search" type="search" placeholder="搜索中文动作名、特点或英文名（如 斩 / 闪避 / 坐）..." />
       <div id="anim-list" class="anim-list"></div>
     </div>
   </aside>

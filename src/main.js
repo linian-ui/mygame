@@ -2,7 +2,8 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
 import { DEFAULT_PARAMS, FEEL_PRESETS } from "./params.js";
-import { WEAPONS, ANIMATION_CATEGORIES } from "./weapons.js";
+import { WEAPONS } from "./weapons.js";
+import { ANIMATION_CATEGORIES, ANIMATION_META, getAnimationMeta, getAnimationDisplayName } from "./animations.js";
 import { BladeTrail, CombatVFXManager } from "./vfx.js";
 
 const params = { ...DEFAULT_PARAMS };
@@ -407,6 +408,35 @@ async function equipWeapon(index) {
   }
 }
 
+// 动作库详细预览状态
+const previewCtrl = {
+  paused: false,
+  loop: true,
+  speed: 1.0,
+  closeUp: false,
+  autoOrbit: false,
+  scrubbing: false,
+  wasPausedBeforeScrub: false,
+  savedCamDist: null,
+  savedCamPitch: null,
+  filteredClips: []
+};
+
+function updateAnimDetailCard(clipName) {
+  const titleEl = document.getElementById("anim-detail-title");
+  if (!titleEl) return;
+  const meta = getAnimationMeta(clipName);
+  titleEl.textContent = meta.zh;
+  const catEl = document.getElementById("anim-detail-cat");
+  const loopEl = document.getElementById("anim-detail-loop");
+  const descEl = document.getElementById("anim-detail-desc");
+  const idEl = document.getElementById("anim-detail-id");
+  if (catEl) catEl.textContent = meta.catLabel;
+  if (loopEl) loopEl.textContent = meta.loop ? "循环动作" : "单次动作";
+  if (descEl) descEl.textContent = meta.desc;
+  if (idEl) idEl.textContent = meta.id;
+}
+
 // 播放并平滑融合玩家骨骼动作
 function playPlayerClip(clipName, { loop = true, speed = 1.0, fade = params.blendDuration, forceRestart = false } = {}) {
   if (!player.mixer) return 0.6;
@@ -420,11 +450,13 @@ function playPlayerClip(clipName, { loop = true, speed = 1.0, fade = params.blen
   }
 
   if (player.activeAction === action && !forceRestart && loop) {
+    action.paused = false;
     action.setEffectiveTimeScale(speed);
     return action.getClip().duration / Math.max(0.1, speed);
   }
 
   action.enabled = true;
+  action.paused = false;
   action.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
   action.clampWhenFinished = !loop;
   action.setEffectiveTimeScale(speed);
@@ -440,7 +472,8 @@ function playPlayerClip(clipName, { loop = true, speed = 1.0, fade = params.blen
 
   player.activeAction = action;
   player.activeClipName = fallback;
-  hudCurrentAnim.textContent = fallback;
+  hudCurrentAnim.textContent = getAnimationDisplayName(fallback);
+  updateAnimDetailCard(fallback);
 
   document.querySelectorAll(".anim-chip").forEach((chip) => {
     chip.classList.toggle("playing", chip.dataset.clip === fallback);
@@ -971,6 +1004,11 @@ function setupControls() {
       camStartX = e.clientX;
       camStartY = e.clientY;
       camMoved = false;
+      if (previewCtrl.autoOrbit) {
+        previewCtrl.autoOrbit = false;
+        const orbitBtn = document.getElementById("btn-anim-orbit");
+        if (orbitBtn) orbitBtn.classList.remove("primary");
+      }
       renderer.domElement.setPointerCapture(e.pointerId);
     }
   });
@@ -1237,7 +1275,58 @@ function setupUI() {
   });
 }
 
-// 填充 80+ 骨骼动作库浏览器
+function exitAnimationPreview(restoreIdle = true) {
+  previewCtrl.paused = false;
+  previewCtrl.autoOrbit = false;
+  previewCtrl.scrubbing = false;
+
+  if (previewCtrl.closeUp) {
+    previewCtrl.closeUp = false;
+    if (previewCtrl.savedCamDist !== null) camOrbit.distance = previewCtrl.savedCamDist;
+    if (previewCtrl.savedCamPitch !== null) camOrbit.pitch = previewCtrl.savedCamPitch;
+    previewCtrl.savedCamDist = null;
+    previewCtrl.savedCamPitch = null;
+  }
+
+  const pauseBtn = document.getElementById("btn-anim-playpause");
+  const closeBtn = document.getElementById("btn-anim-closeup");
+  const orbitBtn = document.getElementById("btn-anim-orbit");
+  if (pauseBtn) {
+    pauseBtn.textContent = "暂停";
+    pauseBtn.classList.add("primary");
+  }
+  if (closeBtn) closeBtn.classList.remove("primary");
+  if (orbitBtn) orbitBtn.classList.remove("primary");
+
+  if (player.activeAction) {
+    player.activeAction.paused = false;
+  }
+  player.state = "locomotion";
+  if (restoreIdle) {
+    playPlayerClip(player.weapon.idleClip || "Sword_Idle", { loop: true, speed: 1.0 });
+  }
+}
+
+function syncPreviewTimelineUI() {
+  const drawerAnims = document.getElementById("drawer-anims");
+  if (!drawerAnims || drawerAnims.classList.contains("hidden")) return;
+  const action = player.activeAction;
+  if (!action) return;
+  const clip = action.getClip();
+  const dur = clip ? clip.duration : 0;
+  const cur = dur > 0 ? Math.min(dur, Math.max(0, action.time)) : 0;
+
+  const timeEl = document.getElementById("anim-timeline-time");
+  const sliderEl = document.getElementById("anim-timeline");
+  if (timeEl) {
+    timeEl.textContent = `${cur.toFixed(2)}s / ${dur.toFixed(2)}s`;
+  }
+  if (sliderEl && !previewCtrl.scrubbing && dur > 0) {
+    sliderEl.value = String(cur / dur);
+  }
+}
+
+// 填充 85 个骨骼动作中文库与详细预览台
 function populateAnimationBrowser() {
   document.getElementById("anim-total-count").textContent = String(allClipNames.length);
   const tabsEl = document.getElementById("anim-filter-tabs");
@@ -1245,8 +1334,91 @@ function populateAnimationBrowser() {
   const listEl = document.getElementById("anim-list");
   const speedSlider = document.getElementById("anim-preview-speed");
   const speedVal = document.getElementById("anim-preview-speed-val");
+  const timelineSlider = document.getElementById("anim-timeline");
+  const btnPrev = document.getElementById("btn-anim-prev");
+  const btnPlayPause = document.getElementById("btn-anim-playpause");
+  const btnReplay = document.getElementById("btn-anim-replay");
+  const btnNext = document.getElementById("btn-anim-next");
+  const btnStepBack = document.getElementById("btn-anim-step-back");
+  const btnStepFwd = document.getElementById("btn-anim-step-fwd");
+  const btnCloseUp = document.getElementById("btn-anim-closeup");
+  const btnOrbit = document.getElementById("btn-anim-orbit");
+  const btnLoopToggle = document.getElementById("btn-anim-loop-toggle");
+  const speedPresetBtns = Array.from(document.querySelectorAll("[data-anim-speed]"));
+
+  // 按中文词典的分类与招式顺序排列，同类动作相邻更易浏览
+  const orderMap = new Map(Object.keys(ANIMATION_META).map((k, idx) => [k, idx]));
+  const orderedClips = [...allClipNames].sort((a, b) => {
+    const ia = orderMap.has(a) ? orderMap.get(a) : 9999;
+    const ib = orderMap.has(b) ? orderMap.get(b) : 9999;
+    return ia !== ib ? ia - ib : a.localeCompare(b);
+  });
 
   let activeCat = "all";
+
+  function syncSpeedUI(spd) {
+    previewCtrl.speed = spd;
+    speedSlider.value = String(spd);
+    speedVal.textContent = `${spd.toFixed(2)}x`;
+    speedPresetBtns.forEach((b) => {
+      const target = parseFloat(b.dataset.animSpeed);
+      b.classList.toggle("primary", Math.abs(target - spd) < 0.01);
+    });
+    if (player.state === "preview" && player.activeAction) {
+      player.activeAction.setEffectiveTimeScale(spd);
+    }
+  }
+
+  function setPaused(paused) {
+    previewCtrl.paused = paused;
+    if (player.activeAction) {
+      player.activeAction.paused = paused;
+    }
+    btnPlayPause.textContent = paused ? "继续" : "暂停";
+    btnPlayPause.classList.toggle("primary", !paused);
+  }
+
+  function startPreviewClip(clipName, { scrollIntoView = false } = {}) {
+    player.state = "preview";
+    previewCtrl.paused = false;
+    playPlayerClip(clipName, {
+      loop: previewCtrl.loop,
+      speed: previewCtrl.speed,
+      fade: 0.12,
+      forceRestart: true
+    });
+    setPaused(false);
+    syncPreviewTimelineUI();
+    if (scrollIntoView) {
+      const activeChip = listEl.querySelector(`.anim-chip[data-clip="${clipName}"]`);
+      if (activeChip) activeChip.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+  }
+
+  function stepPreviewBy(deltaSec) {
+    if (!player.activeAction) return;
+    player.state = "preview";
+    const clip = player.activeAction.getClip();
+    if (!clip || clip.duration <= 0) return;
+    setPaused(true);
+    let nextTime = player.activeAction.time + deltaSec;
+    if (previewCtrl.loop) {
+      nextTime = ((nextTime % clip.duration) + clip.duration) % clip.duration;
+    } else {
+      nextTime = Math.min(clip.duration, Math.max(0, nextTime));
+    }
+    player.activeAction.time = nextTime;
+    player.mixer.update(0);
+    syncPreviewTimelineUI();
+  }
+
+  function cyclePreviewClip(offset) {
+    const list = previewCtrl.filteredClips.length > 0 ? previewCtrl.filteredClips : orderedClips;
+    if (list.length === 0) return;
+    const idx = list.indexOf(player.activeClipName);
+    const nextIdx = idx === -1 ? 0 : (idx + offset + list.length) % list.length;
+    startPreviewClip(list[nextIdx], { scrollIntoView: true });
+  }
 
   ANIMATION_CATEGORIES.forEach((cat) => {
     const btn = document.createElement("button");
@@ -1263,50 +1435,171 @@ function populateAnimationBrowser() {
   });
 
   speedSlider.addEventListener("input", () => {
-    const spd = parseFloat(speedSlider.value);
-    speedVal.textContent = `${spd.toFixed(2)}x`;
+    syncSpeedUI(parseFloat(speedSlider.value) || 1.0);
+  });
+
+  speedPresetBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      syncSpeedUI(parseFloat(btn.dataset.animSpeed) || 1.0);
+    });
+  });
+
+  btnPrev.addEventListener("click", () => cyclePreviewClip(-1));
+  btnNext.addEventListener("click", () => cyclePreviewClip(1));
+
+  btnPlayPause.addEventListener("click", () => {
+    if (!player.activeAction) return;
+    if (player.state !== "preview") {
+      player.state = "preview";
+    }
+    setPaused(!previewCtrl.paused);
+  });
+
+  btnReplay.addEventListener("click", () => {
+    const clipName = player.activeClipName || orderedClips[0];
+    if (clipName) startPreviewClip(clipName);
+  });
+
+  btnStepBack.addEventListener("click", () => stepPreviewBy(-0.05));
+  btnStepFwd.addEventListener("click", () => stepPreviewBy(0.05));
+
+  btnCloseUp.addEventListener("click", () => {
+    previewCtrl.closeUp = !previewCtrl.closeUp;
+    btnCloseUp.classList.toggle("primary", previewCtrl.closeUp);
+    if (previewCtrl.closeUp) {
+      if (previewCtrl.savedCamDist === null) previewCtrl.savedCamDist = camOrbit.distance;
+      if (previewCtrl.savedCamPitch === null) previewCtrl.savedCamPitch = camOrbit.pitch;
+      camOrbit.distance = 2.75;
+      camOrbit.pitch = 0.22;
+      camOrbit.yaw = player.facingYaw + 0.38;
+    } else {
+      if (previewCtrl.savedCamDist !== null) camOrbit.distance = previewCtrl.savedCamDist;
+      if (previewCtrl.savedCamPitch !== null) camOrbit.pitch = previewCtrl.savedCamPitch;
+      previewCtrl.savedCamDist = null;
+      previewCtrl.savedCamPitch = null;
+    }
+  });
+
+  btnOrbit.addEventListener("click", () => {
+    previewCtrl.autoOrbit = !previewCtrl.autoOrbit;
+    btnOrbit.classList.toggle("primary", previewCtrl.autoOrbit);
+    if (previewCtrl.autoOrbit && player.state !== "preview") {
+      player.state = "preview";
+    }
+  });
+
+  btnLoopToggle.addEventListener("click", () => {
+    previewCtrl.loop = !previewCtrl.loop;
+    btnLoopToggle.textContent = previewCtrl.loop ? "循环：开" : "循环：关";
+    btnLoopToggle.classList.toggle("primary", previewCtrl.loop);
     if (player.state === "preview" && player.activeAction) {
-      player.activeAction.setEffectiveTimeScale(spd);
+      player.activeAction.setLoop(previewCtrl.loop ? THREE.LoopRepeat : THREE.LoopOnce, previewCtrl.loop ? Infinity : 1);
+      player.activeAction.clampWhenFinished = !previewCtrl.loop;
+      if (previewCtrl.loop && !previewCtrl.paused) {
+        player.activeAction.play();
+      }
+    }
+  });
+  btnLoopToggle.classList.add("primary");
+
+  // 进度条拖拽逐帧预览
+  const beginScrub = () => {
+    if (!player.activeAction) return;
+    player.state = "preview";
+    previewCtrl.scrubbing = true;
+    previewCtrl.wasPausedBeforeScrub = previewCtrl.paused;
+    player.activeAction.paused = true;
+  };
+  const endScrub = () => {
+    if (!previewCtrl.scrubbing) return;
+    previewCtrl.scrubbing = false;
+    if (player.activeAction) {
+      player.activeAction.paused = previewCtrl.wasPausedBeforeScrub;
+    }
+  };
+  timelineSlider.addEventListener("pointerdown", beginScrub);
+  timelineSlider.addEventListener("touchstart", beginScrub, { passive: true });
+  timelineSlider.addEventListener("pointerup", endScrub);
+  timelineSlider.addEventListener("touchend", endScrub);
+  timelineSlider.addEventListener("change", endScrub);
+  timelineSlider.addEventListener("input", () => {
+    if (!player.activeAction) return;
+    player.state = "preview";
+    const clip = player.activeAction.getClip();
+    if (!clip || clip.duration <= 0) return;
+    const ratio = parseFloat(timelineSlider.value) || 0;
+    player.activeAction.time = ratio * clip.duration;
+    player.mixer.update(0);
+    const timeEl = document.getElementById("anim-timeline-time");
+    if (timeEl) {
+      timeEl.textContent = `${player.activeAction.time.toFixed(2)}s / ${clip.duration.toFixed(2)}s`;
     }
   });
 
   searchEl.addEventListener("input", renderList);
 
   document.getElementById("btn-exit-preview").addEventListener("click", () => {
-    player.state = "locomotion";
-    playPlayerClip(player.weapon.idleClip || "Sword_Idle", { loop: true, speed: 1.0 });
+    exitAnimationPreview(true);
   });
 
   function renderList() {
     const q = searchEl.value.trim().toLowerCase();
-    const catCfg = ANIMATION_CATEGORIES.find((c) => c.key === activeCat);
     listEl.innerHTML = "";
 
-    const filtered = allClipNames.filter((name) => {
-      if (q && !name.toLowerCase().includes(q)) return false;
-      if (catCfg && catCfg.match) {
-        return catCfg.match.some((kw) => name.toLowerCase().includes(kw.toLowerCase()));
+    const filtered = orderedClips.filter((clipName) => {
+      const meta = getAnimationMeta(clipName);
+      if (activeCat !== "all" && meta.cat !== activeCat) return false;
+      if (q) {
+        const hay = `${meta.zh} ${meta.desc} ${meta.catLabel} ${clipName}`.toLowerCase();
+        return hay.includes(q);
       }
       return true;
     });
 
+    previewCtrl.filteredClips = filtered;
+
+    if (filtered.length === 0) {
+      const empty = document.createElement("div");
+      empty.style.gridColumn = "1 / -1";
+      empty.style.padding = "12px 6px";
+      empty.style.fontSize = "12px";
+      empty.style.color = "#94a3b8";
+      empty.style.textAlign = "center";
+      empty.textContent = "没有找到匹配的动作，试试换个关键词（如 斩 / 闪避 / 手枪 / 坐）";
+      listEl.appendChild(empty);
+      return;
+    }
+
     for (const clipName of filtered) {
+      const meta = getAnimationMeta(clipName);
+      const clip = clipMap.get(clipName);
+      const durText = clip ? `${clip.duration.toFixed(2)}秒` : "";
       const chip = document.createElement("button");
       chip.type = "button";
       chip.className = `anim-chip ${player.activeClipName === clipName ? "playing" : ""}`;
       chip.dataset.clip = clipName;
-      chip.textContent = clipName;
-      chip.title = clipName;
-      chip.addEventListener("click", () => {
-        player.state = "preview";
-        const spd = parseFloat(speedSlider.value) || 1.0;
-        playPlayerClip(clipName, { loop: true, speed: spd, fade: 0.12, forceRestart: true });
-      });
+      chip.title = `${meta.zh}（${clipName}）\n${meta.desc}`;
+
+      const titleSpan = document.createElement("span");
+      titleSpan.className = "anim-chip-title";
+      titleSpan.textContent = meta.zh;
+
+      const subSpan = document.createElement("span");
+      subSpan.className = "anim-chip-sub";
+      subSpan.textContent = `${durText} · ${meta.loop ? "循环" : "单次"}`;
+
+      chip.appendChild(titleSpan);
+      chip.appendChild(subSpan);
+      chip.addEventListener("click", () => startPreviewClip(clipName));
       listEl.appendChild(chip);
     }
   }
 
   renderList();
+  if (player.activeClipName) {
+    updateAnimDetailCard(player.activeClipName);
+    syncPreviewTimelineUI();
+  }
 }
 
 // 主循环更新
@@ -1372,7 +1665,7 @@ function updatePlayer(dt, simDt) {
 
   // 如果处于动作库预览状态，推摇杆即自动恢复自由移动
   if (player.state === "preview" && inputState.moveLen > 0.25) {
-    player.state = "locomotion";
+    exitAnimationPreview(false);
   }
 
   // 跳跃重力
@@ -1626,8 +1919,11 @@ function updateCamera(dt) {
   desiredTarget.y += 1.15;
   camOrbit.targetPos.lerp(desiredTarget, Math.min(1, dt * 14));
 
-  // 若开启锁敌，镜头轻微辅助对齐目标方向
-  if (player.lockedEnemy && !player.lockedEnemy.dead) {
+  // 动作库 360° 环绕预览
+  if (player.state === "preview" && previewCtrl.autoOrbit) {
+    camOrbit.yaw += dt * 0.72;
+  } else if (player.lockedEnemy && !player.lockedEnemy.dead) {
+    // 若开启锁敌，镜头轻微辅助对齐目标方向
     const dx = player.lockedEnemy.root.position.x - player.root.position.x;
     const dz = player.lockedEnemy.root.position.z - player.root.position.z;
     const lockYaw = Math.atan2(-dx, -dz);
@@ -1669,6 +1965,7 @@ function animate() {
   updatePlayer(dt, simDt);
   updateEnemies(dt, simDt);
   updateCamera(dt);
+  syncPreviewTimelineUI();
 
   // 更新左右手刀光丝带
   scene.updateMatrixWorld();
