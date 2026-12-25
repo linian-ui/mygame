@@ -4,7 +4,7 @@
 
 ## 已内置内容
 1. **标准人形素体（非方块拼凑）**：
-   - `assets/characters/UAL1_Standard.glb` 与 `UAL2_Standard.glb`（兼容 Unreal / Godot 标准骨骼，后续可直接重定向套上 VRoid 二次元角色或写实角色皮肤）。
+   - `assets/characters/mannequin_base.glb` 与动作分包 `anims_1.glb ~ anims_7.glb`（单包 `< 2.3MB`，兼容 Unreal / Godot 标准骨骼，后续可直接重定向套上 VRoid 二次元角色或写实角色皮肤）。
 2. **7 套可直接切换的常见武器与专属招式**（模型位于 `assets/weapons/`）：
    - **1. 流影长剑**：高速三连斩 + 居合突进斩
    - **2. 疾风双刃**：左右双持匕首 + 极速四连斩 + 战术滑铲闪避

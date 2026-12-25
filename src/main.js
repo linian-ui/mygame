@@ -1695,23 +1695,42 @@ async function bootstrap() {
   setupUI();
 
   try {
-    loadingBar.style.width = "28%";
-    loadingText.textContent = "正在加载标准人形骨骼素体 (UAL1 & UAL2)...";
+    loadingBar.style.width = "18%";
+    loadingText.textContent = "正在分包加载标准人形素体与 85 个骨骼动作 (<2.3MB/包)...";
 
-    const [ual1, ual2] = await Promise.all([
-      loadGLB("./assets/characters/UAL1_Standard.glb"),
-      loadGLB("./assets/characters/UAL2_Standard.glb")
-    ]);
+    const packFiles = [
+      "./assets/characters/mannequin_base.glb",
+      "./assets/characters/anims_1.glb",
+      "./assets/characters/anims_2.glb",
+      "./assets/characters/anims_3.glb",
+      "./assets/characters/anims_4.glb",
+      "./assets/characters/anims_5.glb",
+      "./assets/characters/anims_6.glb",
+      "./assets/characters/anims_7.glb"
+    ];
 
-    loadingBar.style.width = "68%";
-    loadingText.textContent = "正在合并 80+ 骨骼动画与挂载武器系统...";
+    let loadedPacks = 0;
+    const packs = await Promise.all(
+      packFiles.map((url) =>
+        loadGLB(url).then((res) => {
+          loadedPacks += 1;
+          loadingBar.style.width = `${18 + Math.round((loadedPacks / packFiles.length) * 52)}%`;
+          return res;
+        })
+      )
+    );
 
-    baseMannequinScene = ual1.scene;
+    loadingBar.style.width = "72%";
+    loadingText.textContent = "正在合并 85 个骨骼动画与挂载武器系统...";
 
-    for (const clip of [...ual1.animations, ...ual2.animations]) {
-      if (!clipMap.has(clip.name)) {
-        clipMap.set(clip.name, sanitizeClipInPlace(clip));
-        allClipNames.push(clip.name);
+    baseMannequinScene = packs[0].scene;
+
+    for (const pack of packs) {
+      for (const clip of pack.animations) {
+        if (!clipMap.has(clip.name)) {
+          clipMap.set(clip.name, sanitizeClipInPlace(clip));
+          allClipNames.push(clip.name);
+        }
       }
     }
     allClipNames.sort();

@@ -10,7 +10,7 @@
   - **电脑**：`WASD` 移动、`Shift` 冲刺/闪避、`鼠标左键 / J` 连招、`E / K` 战技、`右键 / L` 格挡/瞄准、`Space` 忍者跳跃、`1~7` 切换武器、`Tab` 锁定目标。
 
 ## 2. 美术与资产规范（零方块人，标准骨骼素体）
-- **人物素体**：采用 CC0 标准人形骨骼素体（`assets/characters/UAL1_Standard.glb` 与 `UAL2_Standard.glb`，兼容 Unreal / Godot 标准人形骨骼：`root -> pelvis -> spine_01..03 -> hand_r / hand_l`）。后续在 VRoid / Blender / Fab 获得正式角色皮肤后，只需做一次骨骼重定向即可无缝套皮。
+- **人物素体**：采用 CC0 标准人形骨骼素体（`assets/characters/mannequin_base.glb` 及分包动作库 `anims_1.glb ~ anims_7.glb`，单包均小于 2.3MB，兼容 Unreal / Godot 标准人形骨骼：`root -> pelvis -> spine_01..03 -> hand_r / hand_l`）。后续在 VRoid / Blender / Fab 获得正式角色皮肤后，只需做一次骨骼重定向即可无缝套皮。
 - **动作库（共 80+ 真实骨骼动画）**：
   - 基础机动：待机、行走、慢跑、冲刺、翻滚闪避 (`Roll`)、战术滑铲 (`Slide`)、普通跳跃、忍者空翻跳 (`NinjaJump`)
   - 近战刀剑：持剑待机、三段连斩 (`Sword_Regular_A / B / C`)、连击终结 (`Sword_Regular_Combo`)、突进居合斩 (`Sword_Dash`)、双手重剑蓄力连斩 (`Sword_Heavy_Combo`)、格挡 (`Sword_Block`)
