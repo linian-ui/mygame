@@ -414,28 +414,39 @@ body {
   border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
 
-/* 动作库浏览器 */
+/* 动作库浏览器：上方预览台与筛选项固定，仅下方动作列表独立上下滚动 */
+#drawer-anims .drawer-body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 8px 12px 10px;
+}
+
 .anim-detail-card {
-  background: rgba(15, 23, 42, 0.65);
+  flex-shrink: 0;
+  background: rgba(15, 23, 42, 0.68);
   border: 1px solid rgba(245, 158, 11, 0.28);
-  border-radius: 12px;
-  padding: 10px;
-  margin-bottom: 10px;
+  border-radius: 11px;
+  padding: 8px 9px;
+  margin-bottom: 7px;
 }
 
 .anim-detail-top {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 5px;
+  gap: 6px;
+  margin-bottom: 3px;
 }
 
 .anim-detail-title {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 700;
   color: #fef3c7;
-  line-height: 1.3;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .anim-detail-badges {
@@ -447,7 +458,7 @@ body {
 .anim-badge {
   font-size: 10px;
   font-weight: 600;
-  padding: 2px 6px;
+  padding: 1px 6px;
   border-radius: 99px;
   background: var(--accent-amber-soft);
   color: #fde68a;
@@ -462,87 +473,121 @@ body {
 }
 
 .anim-detail-desc {
-  font-size: 12px;
-  line-height: 1.48;
+  font-size: 11.5px;
+  line-height: 1.38;
   color: #cbd5e1;
-  margin: 0 0 7px 0;
+  margin: 0 0 5px 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .anim-detail-meta {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 11px;
+  font-size: 10.5px;
   color: var(--text-muted);
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 
 .anim-detail-meta code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 10.5px;
+  font-size: 10px;
   color: #94a3b8;
 }
 
 .anim-timeline-slider {
-  margin-bottom: 8px;
+  margin-bottom: 5px;
 }
 
 .anim-ctrl-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 5px;
-  margin-bottom: 6px;
+  gap: 4px;
+  margin-bottom: 4px;
 }
 
 .anim-ctrl-grid .mini-btn,
 .anim-speed-presets .mini-btn {
-  padding: 6px 4px;
-  font-size: 11px;
+  padding: 4px 3px;
+  font-size: 10.5px;
   text-align: center;
   white-space: nowrap;
+}
+
+.anim-detail-card .param-group {
+  margin-top: 4px !important;
+  margin-bottom: 4px !important;
+}
+
+.anim-detail-card .param-label-row {
+  font-size: 11px;
+  margin-bottom: 2px;
 }
 
 .anim-speed-presets {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 5px;
+  gap: 4px;
+  margin-top: 3px;
+}
+
+.anim-detail-card .preset-row {
   margin-top: 5px;
-}
-
-.anim-filter-tabs {
-  display: flex;
+  margin-bottom: 0;
   gap: 5px;
-  overflow-x: auto;
-  padding-bottom: 8px;
-  scrollbar-width: none;
 }
 
-.anim-filter-tabs::-webkit-scrollbar {
-  display: none;
+.anim-detail-card .preset-row .mini-btn {
+  padding: 4px 8px;
+  font-size: 11px;
+  flex: 1;
+  text-align: center;
+}
+
+/* 6 个分类采用 3×2 网格，一屏全部展示无需左右滑动 */
+.anim-filter-tabs {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin-bottom: 6px;
 }
 
 .anim-filter-tabs .mini-btn {
-  flex: 0 0 auto;
-  padding: 6px 10px;
+  padding: 5px 4px;
+  font-size: 11px;
+  text-align: center;
+  white-space: nowrap;
 }
 
 .anim-search {
+  flex-shrink: 0;
   width: 100%;
-  padding: 8px 10px;
+  padding: 6px 9px;
   border-radius: 8px;
   border: 1px solid var(--panel-border);
   background: rgba(0, 0, 0, 0.28);
   color: var(--text-main);
-  font-size: 12.5px;
-  margin-bottom: 8px;
+  font-size: 12px;
+  margin-bottom: 6px;
   user-select: text;
   -webkit-user-select: text;
 }
 
 .anim-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px;
+  align-content: start;
+  padding-right: 2px;
 }
 
 .anim-chip {
