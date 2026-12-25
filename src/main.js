@@ -11,6 +11,7 @@ import {
   getPreferredIdleClip,
   getPreferredMoveClip,
   cachePostureBones,
+  revertGracefulPosture,
   applyGracefulPosture
 } from "./posture_override.js";
 
@@ -1796,8 +1797,9 @@ function updatePlayer(dt, simDt) {
 
   clampToArena(player.root.position);
   player.root.rotation.y = player.facingYaw;
+  revertGracefulPosture(player.postureBones);
   player.mixer.update(simDt);
-  applyGracefulPosture(player.postureBones, player.state, inputState.moveLen > 0.08);
+  applyGracefulPosture(player.postureBones, player.state, inputState.moveLen > 0.08, player.activeClipName);
 }
 
 function updateEnemies(dt, simDt) {

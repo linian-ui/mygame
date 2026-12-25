@@ -1,5 +1,5 @@
 // 独立可删的「优雅站姿 / 行走 / 持剑朝向修正」小模块
-// 如不需要此效果，在「手感调参」关闭开关，或直接删除本文件与 main.js 中的 3 处调用即可完全还原。
+// 如不需要此效果，在「手感调参」关闭开关，或直接删除本文件与 main.js 中的挂钩即可完全还原。
 
 import * as THREE from "three";
 
@@ -41,7 +41,6 @@ export function getPreferredIdleClip(weapon) {
   if (!postureConfig.enabled) {
     return weapon?.idleClip || "Sword_Idle";
   }
-  // 剑盾与手枪保留专属架势，其余近战武器使用挺拔自然的 Idle_Loop
   if (weapon?.id === "sword_shield") return "Idle_Shield_Loop";
   if (weapon?.id === "pistol_magic") return "Pistol_Idle_Loop";
   return "Idle_Loop";
@@ -74,30 +73,51 @@ export function getPreferredMoveClip(moveLen) {
   };
 }
 
-// 3. 轻量骨骼挺胸抬头微调（仅在站立/行走/奔跑时生效，不影响攻击、闪避和动作库预览）
+// 3. 安全不叠加的优雅站姿骨骼微调：
+// 关键机制：每帧在 mixer.update() 之前先撤销上一帧施加的四元数偏移，再在 mixer.update() 之后施加一次。
+// 这样即使某些动作（如 Pistol_Idle_Loop）没有脊柱关键帧轨道，也绝对不会累积旋转！
 const tmpQuat = new THREE.Quaternion();
+const tmpInv = new THREE.Quaternion();
 const tmpEuler = new THREE.Euler();
 
 export function cachePostureBones(model) {
-  const bones = {};
+  const bones = {
+    nodes: {},
+    applied: new Map() // bone -> last applied delta Quaternion
+  };
   const wanted = new Set([
     "spine_01",
     "spine_02",
     "spine_03",
     "neck_01",
     "Head",
-    "clavicle_l",
-    "clavicle_r"
+    "thigh_l",
+    "thigh_r",
+    "calf_l",
+    "calf_r",
+    "foot_l",
+    "foot_r"
   ]);
   model.traverse((n) => {
     if (wanted.has(n.name)) {
-      bones[n.name] = n;
+      bones.nodes[n.name] = n;
     }
   });
   return bones;
 }
 
-function addLocalEuler(bone, rxDeg, ryDeg, rzDeg) {
+// 必须在 player.mixer.update() 之前调用，确保零累积、零旋转
+export function revertGracefulPosture(bones) {
+  if (!bones || bones.applied.size === 0) return;
+  for (const [bone, deltaQ] of bones.applied.entries()) {
+    tmpInv.copy(deltaQ).invert();
+    bone.quaternion.multiply(tmpInv);
+  }
+  bones.applied.clear();
+}
+
+function applyDeltaEuler(bones, name, rxDeg, ryDeg, rzDeg) {
+  const bone = bones.nodes[name];
   if (!bone) return;
   tmpEuler.set(
     THREE.MathUtils.degToRad(rxDeg),
@@ -107,18 +127,31 @@ function addLocalEuler(bone, rxDeg, ryDeg, rzDeg) {
   );
   tmpQuat.setFromEuler(tmpEuler);
   bone.quaternion.multiply(tmpQuat);
+  bones.applied.set(bone, tmpQuat.clone());
 }
 
-export function applyGracefulPosture(bones, playerState, isMoving) {
+export function applyGracefulPosture(bones, playerState, isMoving, activeClipName = "") {
   if (!postureConfig.enabled || !bones) return;
-  // 仅在自由移动/待机时微调，动作库预览和攻击连招保持 100% 原动画
+  // 仅在自由站立/移动时微调，动作库预览、攻击、闪避、持枪瞄准保持 100% 原动画
   if (playerState !== "locomotion") return;
+  if (activeClipName === "Pistol_Idle_Loop" || activeClipName === "Idle_Shield_Loop") return;
 
-  // 轻微向后挺直胸椎与颈部，消除低头驼背感；移动时幅度更轻以免僵硬
-  const k = isMoving ? 0.65 : 1.0;
-  addLocalEuler(bones.spine_01, -4.5 * k, 0, 0);
-  addLocalEuler(bones.spine_02, -6.0 * k, 0, 0);
-  addLocalEuler(bones.spine_03, -5.5 * k, 0, 0);
-  addLocalEuler(bones.neck_01, -4.0 * k, 0, 0);
-  addLocalEuler(bones.Head, 3.0 * k, 0, 0);
+  if (!isMoving) {
+    // 静态优雅淑女站姿：
+    // 1) 重心端正不后仰（仅极轻微展胸 3.5° 消除驼背，不再大幅后仰）
+    applyDeltaEuler(bones, "spine_02", -2.0, 0, 0);
+    applyDeltaEuler(bones, "spine_03", -1.5, 0, 0);
+    applyDeltaEuler(bones, "neck_01", -1.0, 0, 0);
+    applyDeltaEuler(bones, "Head", 1.5, 0, 0);
+
+    // 2) 双腿优雅并拢（大腿内收，脚踝微调保持脚掌平贴地面，修长端庄）
+    applyDeltaEuler(bones, "thigh_l", 0, 0, 4.8);
+    applyDeltaEuler(bones, "thigh_r", 0, 0, -4.8);
+    applyDeltaEuler(bones, "foot_l", 0, 0, -3.2);
+    applyDeltaEuler(bones, "foot_r", 0, 0, 3.2);
+  } else {
+    // 移动时仅做极轻的脊柱挺拔微调，不干扰脚步迈步
+    applyDeltaEuler(bones, "spine_02", -1.5, 0, 0);
+    applyDeltaEuler(bones, "spine_03", -1.5, 0, 0);
+  }
 }
