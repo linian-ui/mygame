@@ -272,10 +272,114 @@ function styleMannequinMaterials(rootObj, tintHex = 0xd8dee9, emissiveHex = 0x00
   });
 }
 
+// 支持一键切换的同骨架 CC0 角色素体列表（均与 85 个 UAL 骨骼动作 100% 兼容）
+const CHARACTER_BODIES = [
+  { id: "female", label: "女性", file: "./assets/characters/female_base.glb", isTextured: true },
+  { id: "male", label: "男性", file: "./assets/characters/male_base.glb", isTextured: true },
+  { id: "mannequin", label: "人偶", file: "./assets/characters/mannequin_base.glb", isTextured: false }
+];
+const bodyTemplateCache = new Map();
+let currentBodyIndex = 0;
+let bodySwitchToken = 0;
+
 function loadGLB(url) {
   return new Promise((resolve, reject) => {
     gltfLoader.load(url, resolve, undefined, reject);
   });
+}
+
+async function getBodyTemplate(bodyCfg) {
+  if (bodyCfg.id === "mannequin" && baseMannequinScene) {
+    return baseMannequinScene;
+  }
+  if (bodyTemplateCache.has(bodyCfg.file)) {
+    return bodyTemplateCache.get(bodyCfg.file);
+  }
+  const gltf = await loadGLB(bodyCfg.file);
+  bodyTemplateCache.set(bodyCfg.file, gltf.scene);
+  return gltf.scene;
+}
+
+async function switchPlayerBody(index, { equip = true } = {}) {
+  const safeIdx = ((index % CHARACTER_BODIES.length) + CHARACTER_BODIES.length) % CHARACTER_BODIES.length;
+  const bodyCfg = CHARACTER_BODIES[safeIdx];
+  const myToken = ++bodySwitchToken;
+
+  const tpl = await getBodyTemplate(bodyCfg);
+  if (myToken !== bodySwitchToken) return;
+
+  const prevClip = player.activeClipName;
+  const prevState = player.state;
+  const prevTime = player.activeAction ? player.activeAction.time : 0;
+
+  // 先清理旧素体与旧骨骼状态
+  revertGracefulPosture(player.postureBones);
+  if (player.mixer) {
+    player.mixer.stopAllAction();
+  }
+  if (player.model) {
+    player.root.remove(player.model);
+  }
+  player.actions.clear();
+  player.activeAction = null;
+  player.rightWeaponMount = null;
+  player.leftWeaponMount = null;
+  player.bladeBaseR = null;
+  player.bladeTipR = null;
+  player.bladeBaseL = null;
+  player.bladeTipL = null;
+  player.handR = null;
+  player.handL = null;
+
+  const newModel = SkeletonUtils.clone(tpl);
+  if (bodyCfg.isTextured) {
+    newModel.traverse((child) => {
+      if (child.isMesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+      }
+    });
+  } else {
+    styleMannequinMaterials(newModel, 0xe2e8f0, 0x000000);
+  }
+
+  newModel.traverse((n) => {
+    if (n.name === "hand_r") player.handR = n;
+    if (n.name === "hand_l") player.handL = n;
+  });
+
+  player.model = newModel;
+  player.root.add(newModel);
+  player.postureBones = cachePostureBones(newModel);
+  player.mixer = new THREE.AnimationMixer(newModel);
+  currentBodyIndex = safeIdx;
+
+  // 同步按钮显示
+  const topBtn = document.getElementById("btn-switch-body");
+  if (topBtn) {
+    topBtn.textContent = `素体：${bodyCfg.label}`;
+  }
+  document.querySelectorAll("[data-body-idx]").forEach((btn) => {
+    btn.classList.toggle("primary", parseInt(btn.dataset.bodyIdx, 10) === safeIdx);
+  });
+
+  if (equip) {
+    await equipWeapon(player.weaponIndex);
+    if (prevState === "preview" && prevClip) {
+      player.state = "preview";
+      playPlayerClip(prevClip, {
+        loop: previewCtrl.loop,
+        speed: previewCtrl.speed,
+        fade: 0.05,
+        forceRestart: true
+      });
+      if (player.activeAction) {
+        player.activeAction.time = prevTime;
+        player.activeAction.paused = previewCtrl.paused;
+        player.mixer.update(0);
+      }
+    }
+  }
 }
 
 async function getWeaponTemplate(url) {
@@ -1271,6 +1375,20 @@ function setupUI() {
     });
   }
 
+  // 素体一键切换（顶部按钮循环切换 + 调参抽屉直选）
+  const btnSwitchBody = document.getElementById("btn-switch-body");
+  if (btnSwitchBody) {
+    btnSwitchBody.addEventListener("click", () => {
+      switchPlayerBody((currentBodyIndex + 1) % CHARACTER_BODIES.length);
+    });
+  }
+  document.querySelectorAll("[data-body-idx]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const idx = parseInt(btn.dataset.bodyIdx, 10);
+      if (!Number.isNaN(idx)) switchPlayerBody(idx);
+    });
+  });
+
   // 预设一键切换
   document.querySelectorAll("[data-preset]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -2059,21 +2177,18 @@ async function bootstrap() {
     }
     allClipNames.sort();
 
-    // 实例化玩家标准人形素体
-    const playerModel = SkeletonUtils.clone(baseMannequinScene);
-    styleMannequinMaterials(playerModel, 0xe2e8f0, 0x000000);
-    player.model = playerModel;
-    player.root.add(playerModel);
+    // 预加载女性/男性 CC0 人物素体，保证一键切换零卡顿
+    loadingBar.style.width = "76%";
+    loadingText.textContent = "正在加载免费 CC0 女性与男性人物素体...";
+    await Promise.all([
+      getBodyTemplate(CHARACTER_BODIES[0]),
+      getBodyTemplate(CHARACTER_BODIES[1])
+    ]);
+
+    // 实例化玩家角色（默认女性素体，可一键切换男性/标准人偶）
     player.root.position.set(0, 0, 3.2);
     player.facingYaw = Math.PI;
-
-    playerModel.traverse((n) => {
-      if (n.name === "hand_r") player.handR = n;
-      if (n.name === "hand_l") player.handL = n;
-    });
-    player.postureBones = cachePostureBones(playerModel);
-
-    player.mixer = new THREE.AnimationMixer(playerModel);
+    await switchPlayerBody(0, { equip: false });
 
     // 实例化两个训练对手（1号重甲盾卫木桩 + 2号持剑战术陪练）
     await spawnEnemyDummy({

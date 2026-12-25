@@ -36,8 +36,9 @@
   <header id="top-hud">
     <nav id="weapon-strip" class="weapon-strip" aria-label="武器切换"></nav>
     <div class="top-actions">
+      <button id="btn-switch-body" class="hud-btn active" type="button">素体：女性</button>
       <button id="btn-toggle-ai" class="hud-btn" type="button">陪练AI：木桩</button>
-      <button id="btn-open-anims" class="hud-btn" type="button">动作库 (80+)</button>
+      <button id="btn-open-anims" class="hud-btn" type="button">动作库 (85)</button>
       <button id="btn-open-params" class="hud-btn" type="button">手感调参</button>
       <button id="btn-reset-arena" class="hud-btn" type="button">重置</button>
     </div>
@@ -133,6 +134,15 @@
       <button id="close-params" class="drawer-close" type="button" aria-label="关闭">✕</button>
     </div>
     <div class="drawer-body">
+      <div class="param-label-row" style="margin-bottom: 5px;">
+        <span>角色素体一键切换（CC0 同骨架）</span>
+      </div>
+      <div class="preset-row" style="margin-bottom: 10px;">
+        <button class="mini-btn primary" data-body-idx="0" type="button">女性素体</button>
+        <button class="mini-btn" data-body-idx="1" type="button">男性素体</button>
+        <button class="mini-btn" data-body-idx="2" type="button">标准人偶</button>
+      </div>
+
       <div class="preset-row">
         <button class="mini-btn" data-preset="zzz" type="button">类绝区零·极速</button>
         <button class="mini-btn" data-preset="genshin" type="button">类原神·均衡</button>
