@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>代号：灵刃 — 3D 标准素体与多武器动作测试场</title>
+  <meta name="description" content="基于 Three.js 的标准人形骨骼素体、80+ 真实动作库、7 种常见武器切换与实时手感调参 3D 动作原型。" />
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.min.js",
+        "three/addons/": "./vendor/three/addons/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- 加载进度遮罩 -->
+  <div id="loading-overlay">
+    <h1 class="loading-title">代号：灵刃 · 动作原型实验室</h1>
+    <div id="loading-text" class="loading-sub">正在加载标准人形骨骼素体与 80+ 动作库...</div>
+    <div class="loading-bar-track">
+      <div id="loading-bar" class="loading-bar-fill"></div>
+    </div>
+  </div>
+
+  <!-- 3D 渲染画布 -->
+  <div id="canvas-container"></div>
+
+  <!-- 3D 投影血条与跳字层 -->
+  <div id="world-ui-layer"></div>
+
+  <!-- 顶部武器切换与工具栏 -->
+  <header id="top-hud">
+    <nav id="weapon-strip" class="weapon-strip" aria-label="武器切换"></nav>
+    <div class="top-actions">
+      <button id="btn-toggle-ai" class="hud-btn" type="button">陪练AI：木桩</button>
+      <button id="btn-open-anims" class="hud-btn" type="button">动作库 (80+)</button>
+      <button id="btn-open-params" class="hud-btn" type="button">手感调参</button>
+      <button id="btn-reset-arena" class="hud-btn" type="button">重置</button>
+    </div>
+  </header>
+
+  <!-- 当前武器与状态信息 -->
+  <section id="status-card" aria-live="polite">
+    <div class="status-weapon-row">
+      <span id="hud-weapon-name" class="status-weapon-title">流影长剑</span>
+      <span id="hud-weapon-cat" class="status-weapon-cat">高速单手剑</span>
+    </div>
+    <div id="hud-weapon-desc" class="status-desc">起手极快的三段斩击，战技为居合突进斩，可随时闪避打断。</div>
+    <div class="status-metrics">
+      <span>当前动作：<b id="hud-current-anim">Sword_Idle</b></span>
+      <span>总伤害：<b id="hud-total-dmg">0</b></span>
+    </div>
+  </section>
+
+  <!-- 连击计数 -->
+  <div id="combo-banner">
+    <div id="combo-count" class="combo-count">0 HIT</div>
+    <div id="combo-label" class="combo-label">灵动连斩</div>
+  </div>
+
+  <!-- 侧边抽屉 1：80+ 骨骼动作库浏览器 -->
+  <aside id="drawer-anims" class="side-drawer hidden" aria-label="骨骼动作库浏览器">
+    <div class="drawer-header">
+      <span class="drawer-title">标准素体动作库 (<span id="anim-total-count">0</span>)</span>
+      <button id="close-anims" class="drawer-close" type="button" aria-label="关闭">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div id="anim-filter-tabs" class="anim-filter-tabs"></div>
+      <input id="anim-search" class="anim-search" type="search" placeholder="搜索动作名（如 Sword / Roll / Ninja）..." />
+      <div class="param-group">
+        <div class="param-label-row">
+          <span>预览播放倍速</span>
+          <span id="anim-preview-speed-val" class="param-val">1.00x</span>
+        </div>
+        <input id="anim-preview-speed" class="param-slider" type="range" min="0.2" max="2.0" step="0.05" value="1.0" />
+      </div>
+      <div class="preset-row">
+        <button id="btn-exit-preview" class="mini-btn" type="button">退出动作预览（恢复自由战斗）</button>
+      </div>
+      <div id="anim-list" class="anim-list"></div>
+    </div>
+  </aside>
+
+  <!-- 侧边抽屉 2：实时手感调参面板 -->
+  <aside id="drawer-params" class="side-drawer hidden" aria-label="手感调参面板">
+    <div class="drawer-header">
+      <span class="drawer-title">实时战斗手感调参</span>
+      <button id="close-params" class="drawer-close" type="button" aria-label="关闭">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div class="preset-row">
+        <button class="mini-btn" data-preset="zzz" type="button">类绝区零·极速</button>
+        <button class="mini-btn" data-preset="genshin" type="button">类原神·均衡</button>
+        <button class="mini-btn" data-preset="heavy" type="button">硬核·强顿帧</button>
+      </div>
+
+      <div class="param-group">
+        <div class="param-label-row"><span>出刀速度倍率</span><span id="val-attackSpeed" class="param-val">1.32x</span></div>
+        <input id="slider-attackSpeed" class="param-slider" type="range" min="0.6" max="2.0" step="0.04" value="1.32" />
+      </div>
+      <div class="param-group">
+        <div class="param-label-row"><span>普攻追击突进步幅</span><span id="val-lungeDistance" class="param-val">1.35m</span></div>
+        <input id="slider-lungeDistance" class="param-slider" type="range" min="0" max="3.0" step="0.05" value="1.35" />
+      </div>
+      <div class="param-group">
+        <div class="param-label-row"><span>命中顿帧时长</span><span id="val-hitstopMs" class="param-val">58ms</span></div>
+        <input id="slider-hitstopMs" class="param-slider" type="range" min="0" max="150" step="2" value="58" />
+      </div>
+      <div class="param-group">
+        <div class="param-label-row"><span>动作融合过渡时间</span><span id="val-blendDuration" class="param-val">0.11s</span></div>
+        <input id="slider-blendDuration" class="param-slider" type="range" min="0.03" max="0.35" step="0.01" value="0.11" />
+      </div>
+      <div class="param-group">
+        <div class="param-label-row"><span>命中镜头震动</span><span id="val-cameraShake" class="param-val">0.22</span></div>
+        <input id="slider-cameraShake" class="param-slider" type="range" min="0" max="0.6" step="0.02" value="0.22" />
+      </div>
+      <div class="param-group">
+        <div class="param-label-row"><span>奔跑移速</span><span id="val-moveSpeed" class="param-val">5.8m/s</span></div>
+        <input id="slider-moveSpeed" class="param-slider" type="range" min="3.0" max="9.5" step="0.2" value="5.8" />
+      </div>
+      <div class="param-group">
+        <div class="param-label-row"><span>弧形刀光亮度</span><span id="val-trailOpacity" class="param-val">0.82</span></div>
+        <input id="slider-trailOpacity" class="param-slider" type="range" min="0" max="1.0" step="0.05" value="0.82" />
+      </div>
+      <div class="param-group">
+        <div class="param-label-row"><span>武器模型尺寸倍率</span><span id="val-weaponScaleMul" class="param-val">1.00x</span></div>
+        <input id="slider-weaponScaleMul" class="param-slider" type="range" min="0.65" max="1.5" step="0.05" value="1.0" />
+      </div>
+
+      <label class="param-check-row">
+        <span>允许闪避随时打断攻击后摇</span>
+        <input id="chk-dodgeCancel" type="checkbox" checked />
+      </label>
+      <label class="param-check-row">
+        <span>出刀自动朝最近假人转向</span>
+        <input id="chk-autoLock" type="checkbox" checked />
+      </label>
+
+      <div class="preset-row" style="margin-top: 12px;">
+        <button id="btn-copy-params" class="mini-btn primary" type="button">复制当前参数（发给 AI 保存）</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 平板 / 手机触屏控制器 -->
+  <div id="touch-controls">
+    <div id="joystick-zone">
+      <div id="joy-base" class="joy-base">
+        <div id="joy-stick" class="joy-stick"></div>
+      </div>
+    </div>
+
+    <div id="action-pad">
+      <button id="btn-attack" class="act-btn" type="button">
+        <span id="lbl-attack" class="act-main">普攻</span>
+        <span id="lbl-combo-step" class="act-sub">连招 1</span>
+      </button>
+      <button id="btn-skill" class="act-btn" type="button">
+        <span id="lbl-skill" class="act-main">战技</span>
+        <span id="lbl-skill-cd" class="act-sub">就绪</span>
+      </button>
+      <button id="btn-dodge" class="act-btn" type="button">
+        <span class="act-main">闪避</span>
+        <span class="act-sub">打断</span>
+      </button>
+      <button id="btn-guard" class="act-btn" type="button">
+        <span class="act-main">格挡</span>
+        <span class="act-sub">弹反</span>
+      </button>
+      <button id="btn-jump" class="act-btn" type="button">
+        <span class="act-main">空翻</span>
+        <span class="act-sub">跳跃</span>
+      </button>
+      <button id="btn-lock" class="act-btn" type="button">
+        <span class="act-main">锁敌</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 电脑键鼠提示 -->
+  <div id="pc-hint">
+    WASD 移动 · 拖拽画面转视角 · J/左键 连招 · K/E 战技 · Shift 闪避打断 · L/右键 格挡弹反 · Space 空翻 · 1~7 切武器
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
