@@ -5,6 +5,14 @@ import { DEFAULT_PARAMS, FEEL_PRESETS } from "./params.js";
 import { WEAPONS } from "./weapons.js";
 import { ANIMATION_CATEGORIES, ANIMATION_META, getAnimationMeta, getAnimationDisplayName } from "./animations.js";
 import { BladeTrail, CombatVFXManager } from "./vfx.js";
+import {
+  postureConfig,
+  getEffectiveWeaponSlot,
+  getPreferredIdleClip,
+  getPreferredMoveClip,
+  cachePostureBones,
+  applyGracefulPosture
+} from "./posture_override.js";
 
 const params = { ...DEFAULT_PARAMS };
 
@@ -384,7 +392,7 @@ async function equipWeapon(index) {
   if (weapon.rightHand) {
     const tpl = await getWeaponTemplate(weapon.rightHand.file);
     if (myToken !== equipToken) return;
-    const mounted = buildNormalizedWeaponMount(tpl, weapon.rightHand);
+    const mounted = buildNormalizedWeaponMount(tpl, getEffectiveWeaponSlot(weapon.id, "rightHand", weapon.rightHand));
     player.handR.add(mounted.holder);
     player.rightWeaponMount = mounted.holder;
     player.bladeBaseR = mounted.bladeBase;
@@ -394,7 +402,7 @@ async function equipWeapon(index) {
   if (weapon.leftHand && player.handL) {
     const tplL = await getWeaponTemplate(weapon.leftHand.file);
     if (myToken !== equipToken) return;
-    const mountedL = buildNormalizedWeaponMount(tplL, weapon.leftHand);
+    const mountedL = buildNormalizedWeaponMount(tplL, getEffectiveWeaponSlot(weapon.id, "leftHand", weapon.leftHand));
     player.handL.add(mountedL.holder);
     player.leftWeaponMount = mountedL.holder;
     if (weapon.leftHand.isBlade) {
@@ -404,7 +412,7 @@ async function equipWeapon(index) {
   }
 
   if (player.state === "locomotion") {
-    playPlayerClip(weapon.idleClip || "Sword_Idle", { loop: true, speed: 1.0 });
+    playPlayerClip(getPreferredIdleClip(weapon), { loop: true, speed: 1.0 });
   }
 }
 
@@ -1246,6 +1254,21 @@ function setupUI() {
   document.getElementById("chk-autoLock").addEventListener("change", (e) => {
     params.autoLock = e.target.checked;
   });
+  const chkPostureFix = document.getElementById("chk-postureFix");
+  if (chkPostureFix) {
+    chkPostureFix.checked = postureConfig.enabled;
+    chkPostureFix.addEventListener("change", (e) => {
+      postureConfig.enabled = e.target.checked;
+      equipWeapon(player.weaponIndex);
+    });
+  }
+  const chkPreferWalk = document.getElementById("chk-preferWalk");
+  if (chkPreferWalk) {
+    chkPreferWalk.checked = postureConfig.preferWalk;
+    chkPreferWalk.addEventListener("change", (e) => {
+      postureConfig.preferWalk = e.target.checked;
+    });
+  }
 
   // 预设一键切换
   document.querySelectorAll("[data-preset]").forEach((btn) => {
@@ -1303,7 +1326,7 @@ function exitAnimationPreview(restoreIdle = true) {
   }
   player.state = "locomotion";
   if (restoreIdle) {
-    playPlayerClip(player.weapon.idleClip || "Sword_Idle", { loop: true, speed: 1.0 });
+    playPlayerClip(getPreferredIdleClip(player.weapon), { loop: true, speed: 1.0 });
   }
 }
 
@@ -1691,19 +1714,20 @@ function updatePlayer(dt, simDt) {
       while (diff < -Math.PI) diff += Math.PI * 2;
       player.facingYaw += diff * Math.min(1, dt * 15);
 
-      const isSprinting = inputState.moveLen > 0.78;
-      const spd = params.moveSpeed * (player.weapon.speedMul ?? 1.0) * (isSprinting ? params.sprintMultiplier : 0.78) * inputState.moveLen;
+      const moveCfg = getPreferredMoveClip(inputState.moveLen);
+      const isSprinting = moveCfg.clip === "Sprint_Loop";
+      const spd = params.moveSpeed * (player.weapon.speedMul ?? 1.0) * (isSprinting ? params.sprintMultiplier : moveCfg.speedScale) * inputState.moveLen;
       player.root.position.x += Math.sin(targetAngle) * spd * dt;
       player.root.position.z += Math.cos(targetAngle) * spd * dt;
 
       if (player.state === "locomotion") {
-        playPlayerClip(isSprinting ? "Sprint_Loop" : "Jog_Fwd_Loop", {
+        playPlayerClip(moveCfg.clip, {
           loop: true,
-          speed: isSprinting ? 1.16 : 1.05
+          speed: moveCfg.speed
         });
       }
     } else if (player.state === "locomotion") {
-      playPlayerClip(player.weapon.idleClip || "Sword_Idle", { loop: true, speed: 1.0 });
+      playPlayerClip(getPreferredIdleClip(player.weapon), { loop: true, speed: 1.0 });
     }
   } else if (player.state === "attack" || player.state === "skill") {
     player.stateTime += simDt;
@@ -1773,6 +1797,7 @@ function updatePlayer(dt, simDt) {
   clampToArena(player.root.position);
   player.root.rotation.y = player.facingYaw;
   player.mixer.update(simDt);
+  applyGracefulPosture(player.postureBones, player.state, inputState.moveLen > 0.08);
 }
 
 function updateEnemies(dt, simDt) {
@@ -2044,6 +2069,7 @@ async function bootstrap() {
       if (n.name === "hand_r") player.handR = n;
       if (n.name === "hand_l") player.handL = n;
     });
+    player.postureBones = cachePostureBones(playerModel);
 
     player.mixer = new THREE.AnimationMixer(playerModel);
 
