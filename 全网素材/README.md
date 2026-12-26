@@ -1,4 +1,8 @@
-# 全网素材 · 备用人物
+# 全网素材 · 独立备用库
+
+[浏览 1,025 条素材](https://linian-ui.github.io/mygame/全网素材/资源库/)　·　[来源、许可、校验及加载代码](资源库/README.md)
+
+资源库包括 426 条人物、287 条动物及生物、179 条武器与配件、133 条载具与组件。下文介绍其中可调体型的 MPFB 分支。其他角色的骨架、形变和动作数量各异。
 
 [打开人物工坊](https://linian-ui.github.io/mygame/全网素材/人物/)　·　[日常 GLB](人物/City.glb)　·　[跑者 GLB](人物/Runner.glb)
 
@@ -8,7 +12,7 @@
 
 - 要现成角色，直接把 City.glb 或 Runner.glb 拖进支持 glTF 2.0 与 KHR_mesh_quantization 的软件。单位为米，Y 轴向上。模型内含纹理、衣物、骨骼和形变。
 - 要捏人，工坊提供 6 个起始预设、8 种发型、7 套穿搭。可调身高、体重、肌肉、躯干、肩腰胯、手臂、手掌、腿长、大小腿、脚和头部比例。五官有 13 组双向滑块。头顶高度按身体网格计算，不含头发和鞋底。
-- 要检查骨骼，点“骨骼”看 53 个关节，点“试关节”看头、前臂、手和手指活动。调体型时自动更新关节位置和逆绑定矩阵。示范动作不会写入导出文件。
+- 要检查骨骼，点“骨骼”看 53 个关节，点“试关节”看头、前臂、手和手指活动。调体型时自动更新关节位置和逆绑定矩阵。“试关节”演示不会写入导出文件。底部可预览 12 段原生骨骼动作，支持暂停、变速与拖动进度。导出的 GLB 包含这 12 段动作。
 - 要做表情，先选自然、微笑、大笑、惊讶、生气、难过、眨左眼、闭眼或抿嘴，再微调眉眼、鼻翼和嘴唇。面部用形变键驱动，未提供独立面部骨骼或完整 ARKit 52 映射。
 - “保存”在当前浏览器记录一套参数。更换人物预设会恢复该预设的初始设置。“导出 GLB”生成含当前穿搭和默认形变权重的独立文件。换装会重新装配，等待导出按钮亮起。parts 是工坊零件，单独打开没有完整穿搭。
 
@@ -33,13 +37,14 @@ expression('blink_left', 0.5);
 身体网格的 134 个形变键包含 92 个上游通道、11 个新增局部比例和 31 个新增表情单元。上游数目包括自动校正和辅助形变，不能当作 134 个表情。要在代码中改体型并让骨架跟随，可调用工坊的装配函数。
 
 ```js
-import { assemble } from './全网素材/人物/assemble.js';
+import { assemble, withMotions } from './全网素材/人物/assemble.js';
 const rig = await (await fetch('./全网素材/人物/joints.json')).json();
 const data = await assemble({
   style: 'ponytail01', outfit: 'city',
   values: { gender_female: 1, legLength: 0.25, 'mouth-corner-puller': 0.7 }
 }, rig);
-const character = await new GLTFLoader().parseAsync(data, '');
+const animations = await (await fetch('./全网素材/人物/motions.glb')).arrayBuffer();
+const character = await new GLTFLoader().parseAsync(withMotions(data, animations), '');
 scene.add(character.scene);
 ```
 

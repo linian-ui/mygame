@@ -147,3 +147,23 @@ export async function assemble({style='bob01',outfit='city',values={},palette={}
  arm.children=arm.children.filter(i=>d.nodes[i].skin===undefined);
  return pack(d,arrays);
 }
+
+// Transfer a same-rig GLB clip library by exact node names, keeping skin and morph data.
+export function withMotions(body,motions){
+ const [d,bin]=parse(body),[s,anim]=parse(motions);
+ const ids=new Map(d.nodes.map((n,i)=>[n.name,i]));
+ const v=d.bufferViews.length,a=d.accessors.length;
+ for(const view of s.bufferViews)view.byteOffset=(view.byteOffset||0)+bin.length;
+ for(const attr of s.accessors)attr.bufferView+=v;
+ for(const clip of s.animations){
+  for(const c of clip.channels){
+   const key=s.nodes[c.target.node].name;
+   if(!ids.has(key))throw Error('缺少骨骼 '+key);
+   c.target.node=ids.get(key);
+  }
+  for(const channel of clip.samplers){channel.input+=a;channel.output+=a}
+ }
+ d.accessors.push(...s.accessors);d.bufferViews.push(...s.bufferViews);
+ d.buffers[0].byteLength+=anim.length;d.animations=s.animations;
+ return pack(d,[bin,anim]);
+}

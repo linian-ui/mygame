@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {assemble,sets,hair,pivots,tint,weights} from './assemble.js';
+import {withMotions,assemble,sets,hair,pivots,tint,weights} from './assemble.js';
 const $=q=>document.querySelector(q), canvas=$('canvas'), article=$('article');
 const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -13,6 +13,28 @@ for(const [x,y,z,power,c] of [[3,4,4,2,0xfff4e5],[-3,2,-3,2.4,0xc6e2ff],[-2,1,3,
 }
 const platform=new T.Mesh(new T.CylinderGeometry(.67,.69,.038,96),new T.MeshStandardMaterial({color:0x394f51,roughness:.82}));
 platform.position.y=-.04;scene.add(platform);
+let motions,mixer,action,clips=[],previous=0;
+const clipNames={idle:'待机',walk:'行走',run:'跑步',walk_back:'后退',strafe_left:'向左侧移',strafe_right:'向右侧移',idle_look:'环顾',idle_breathe:'呼吸',idle_fidget:'小动作',jump:'跳起',fall:'下落',land:'落地'};
+function selectClip(){
+ const clip=clips.find(c=>c.name===$('#clip').value);
+ mixer?.stopAllAction();action=null;
+ if(clip){
+  posing=false;$('#pose').setAttribute('aria-pressed',false);
+  action=mixer.clipAction(clip);action.reset().play();mixer.update(0);
+ }
+ $('#seek').value=0;$('#play').textContent=action?'暂停':'播放';
+}
+$('#clip').onchange=selectClip;
+$('#play').onclick=()=>{
+ if(!action){$('#clip').value='walk';selectClip();return}
+ action.paused=!action.paused;$('#play').textContent=action.paused?'播放':'暂停';
+};
+$('#seek').oninput=()=>{
+ const f=Number($('#seek').value)/1000;
+ if(!action){$('#clip').value='walk';selectClip()}
+ if(!action)return;
+ action.paused=true;action.time=f*(action.getClip().duration-.00001);mixer.update(0);$('#play').textContent='播放';$('#seek').value=f*1000;
+};
 const defaults=()=>({style:'ponytail01',outfit:'city',palette:{skin:'#c99a80',iris:'#4a4c32',hair:'#382820',top:'#2f5f9e',pants:'#303b4d'},values:{gender_female:1,legLength:.28}});
 let state=defaults(),model,rig,parts=[],skeleton,helper,rest,focus=false,posing=false,tab=0,token=0,dirty=true,height=1.65;
 const storeKey='lingren-reserve-v1';
@@ -36,12 +58,18 @@ function dispose(root){
 async function load(){
  const id=++token;$('#export').disabled=true;$('#error').textContent='正在装配模型…';
  try{
-  const data=await assemble(state,rig);
+  const data=withMotions(await assemble(state,rig),motions);
   if(id!==token)return;
-  const next=(await new GLTFLoader().parseAsync(data,'')).scene;
+  const parsed=await new GLTFLoader().parseAsync(data,'');
+  const next=parsed.scene;
   if(id!==token){dispose(next);return}
   if(model){scene.remove(model,helper);helper.dispose();dispose(model)}
-  parts=[];model=next;scene.add(model);
+  mixer?.stopAllAction();action=null;parts=[];model=next;scene.add(model);
+  mixer=new T.AnimationMixer(model);clips=parsed.animations;
+  const savedClip=$('#clip').value;
+  $('#clip').replaceChildren(new Option('静置姿势',''));
+  for(const [id,label] of Object.entries(clipNames))if(clips.some(c=>c.name===id))$('#clip').add(new Option(label,id));
+  $('#clip').value=savedClip;
   model.traverse(m=>{
    if(!m.isSkinnedMesh)return;
    skeleton=m.skeleton;m.frustumCulled=false;
@@ -53,7 +81,7 @@ async function load(){
   rest=skeleton.bones.map(b=>b.quaternion.clone());
   helper=new T.SkeletonHelper(model);helper.material.depthTest=false;helper.renderOrder=99;
   helper.visible=$('#bones').getAttribute('aria-pressed')==='true';scene.add(helper);
-  apply();frame();$('#error').textContent='';$('#export').disabled=false;
+  apply();frame();selectClip();$('#error').textContent='';$('#export').disabled=false;
   $('#status').textContent=skeleton.bones.length+' 根骨骼 · 拖动旋转，滚轮或双指缩放';
  }catch(e){console.error(e);if(id===token)$('#error').textContent='加载失败，请刷新重试 · '+e.message}
 }
@@ -66,11 +94,14 @@ function delta(dst,src,w){
 }
 function apply(){
  if(!model)return;
+ const t=action?.time,paused=action?.paused;
+ if(action)action.stop();
  const w=weights(state.values,rig),coords=pivots(rig,w);
  for(const [i,b] of skeleton.bones.entries()){
   b.quaternion.copy(rest[i]);b.position.copy(coords[b.name]);b.parent.worldToLocal(b.position);b.updateMatrixWorld(true);
  }
  skeleton.calculateInverses();
+ if(action){action.play();action.time=t;action.paused=paused;mixer.update(0)}
  let y=-1;
  for(const {m,base,normal,morph,dict} of parts){
   const {position:p,normal:n}=m.geometry.attributes;
@@ -97,6 +128,11 @@ function loop(ms){
     controls.target.y+=(height-old)/2;camera.position.copy(controls.target).add(delta);
    }
   }
+  if(action){
+   mixer.update(Math.min(.06,(ms-previous)/1000)*Number($('#speed').value));
+   if(!action.paused)$('#seek').value=1000*action.time/action.getClip().duration;
+  }
+  previous=ms;
   if(posing){
    const phase=.5-.5*Math.cos(ms*.0027);
    for(const [i,b] of skeleton.bones.entries()){
@@ -190,7 +226,7 @@ function renderPanel(){
    const l=add('label');add('span',name,l);const c=add('input','',l);c.type='color';c.value=state.palette[key];c.oninput=()=>{state.palette[key]=c.value;dirty=true};
   }
  }
- add('p','保存只记在本浏览器。导出包含当前外观、表情与骨骼，关节演示不写入文件。');
+ add('p','保存只记在本浏览器。导出包含当前外观、表情与骨骼，导出带 12 段动作，试关节演示不写入。');
 }
 for(const [i,name] of ['体型','五官','表情','穿搭'].entries()){
  const b=add('button',name,$('nav'));b.onclick=()=>{tab=i;renderPanel();frame(i===1||i===2)};
@@ -200,15 +236,15 @@ function toggle(key,fn){
 }
 toggle('bones',on=>{if(helper)helper.visible=on});
 toggle('turn',on=>controls.autoRotate=on);
-toggle('pose',on=>{posing=on;dirty=true});
+toggle('pose',on=>{if(on){$('#clip').value='';selectClip()}posing=on;dirty=true});
 $('#face').onclick=()=>frame(true);$('#full').onclick=()=>frame(false);
 $('#reset').onclick=()=>{state=defaults();tab=0;focus=false;renderPanel();load()};
 $('#save').onclick=()=>{try{localStorage.setItem(storeKey,JSON.stringify(state));$('#status').textContent='参数已保存 · 下次打开将自动恢复';$('#save').textContent='已保存';setTimeout(()=>$('#save').textContent='保存',1600)}catch{$('#error').textContent='浏览器禁止本地存储，请直接导出'}};
 $('#export').onclick=async()=>{
  try{
-  const data=await assemble(structuredClone(state),rig),a=document.createElement('a');
+  const data=withMotions(await assemble(structuredClone(state),rig),motions),a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([data],{type:'model/gltf-binary'}));a.download='Reserve-'+state.outfit+'.glb';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
  }catch(e){$('#error').textContent=e.message}
 };
 renderPanel();resize();requestAnimationFrame(loop);
-try{rig=await (await fetch('./joints.json')).json();await load()}catch(e){$('#error').textContent='请通过本地 HTTP 服务打开此页。'+e.message}
+try{rig=await (await fetch('./joints.json')).json();motions=await (await fetch('./motions.glb')).arrayBuffer();await load()}catch(e){$('#error').textContent='请通过本地 HTTP 服务打开此页。'+e.message}
