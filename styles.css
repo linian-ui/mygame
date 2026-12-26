@@ -414,12 +414,47 @@ body {
   border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
 
-/* 动作库浏览器：上方预览台与筛选项固定，仅下方动作列表独立上下滚动 */
-#drawer-anims .drawer-body {
+/* 动作库浏览器 & 素材来源切换器：上方固定，仅下方列表独立上下滚动 */
+#drawer-anims .drawer-body,
+#drawer-sources .drawer-body {
   display: flex;
   flex-direction: column;
   overflow: hidden;
   padding: 8px 12px 10px;
+}
+
+.source-status-box {
+  flex-shrink: 0;
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  border-radius: 10px;
+  padding: 7px 9px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: #e2e8f0;
+  margin-bottom: 6px;
+}
+
+.source-status-box.error {
+  border-color: rgba(248, 113, 113, 0.55);
+  color: #fecaca;
+}
+
+.source-provider-tabs {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.source-provider-tabs .mini-btn {
+  padding: 5px 4px;
+  font-size: 11px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .anim-detail-card {

@@ -14,6 +14,7 @@ import {
   revertGracefulPosture,
   applyGracefulPosture
 } from "./posture_override.js";
+import { initSourceSwitcher, resolveExternalClipName } from "./source_switcher.js";
 
 const params = { ...DEFAULT_PARAMS };
 
@@ -281,6 +282,8 @@ const CHARACTER_BODIES = [
 const bodyTemplateCache = new Map();
 let currentBodyIndex = 0;
 let bodySwitchToken = 0;
+let sourceSwitcher = null;
+let refreshAnimBrowser = null;
 
 function loadGLB(url) {
   return new Promise((resolve, reject) => {
@@ -308,6 +311,7 @@ async function switchPlayerBody(index, { equip = true } = {}) {
   const tpl = await getBodyTemplate(bodyCfg);
   if (myToken !== bodySwitchToken) return;
 
+  const wasExternal = Boolean(player.externalProfile);
   const prevClip = player.activeClipName;
   const prevState = player.state;
   const prevTime = player.activeAction ? player.activeAction.time : 0;
@@ -320,6 +324,7 @@ async function switchPlayerBody(index, { equip = true } = {}) {
   if (player.model) {
     player.root.remove(player.model);
   }
+  player.externalProfile = null;
   player.actions.clear();
   player.activeAction = null;
   player.rightWeaponMount = null;
@@ -363,9 +368,14 @@ async function switchPlayerBody(index, { equip = true } = {}) {
     btn.classList.toggle("primary", parseInt(btn.dataset.bodyIdx, 10) === safeIdx);
   });
 
+  if (wasExternal) {
+    sourceSwitcher?.markMainActive();
+    refreshAnimBrowser?.();
+  }
+
   if (equip) {
     await equipWeapon(player.weaponIndex);
-    if (prevState === "preview" && prevClip) {
+    if (!wasExternal && prevState === "preview" && prevClip) {
       player.state = "preview";
       playPlayerClip(prevClip, {
         loop: previewCtrl.loop,
@@ -380,6 +390,50 @@ async function switchPlayerBody(index, { equip = true } = {}) {
       }
     }
   }
+}
+
+// 切换到全网素材库中的任意外部来源角色及其配套原生动作（可随时一键恢复主力素体）
+async function activateExternalCharacter({ row, sceneTemplate, profile }) {
+  ++bodySwitchToken;
+  revertGracefulPosture(player.postureBones);
+  if (player.mixer) {
+    player.mixer.stopAllAction();
+  }
+  if (player.model) {
+    player.root.remove(player.model);
+  }
+  bladeTrail.stop();
+  bladeTrailLeft.stop();
+  player.actions.clear();
+  player.activeAction = null;
+  player.rightWeaponMount = null;
+  player.leftWeaponMount = null;
+  player.bladeBaseR = null;
+  player.bladeTipR = null;
+  player.bladeBaseL = null;
+  player.bladeTipL = null;
+  player.handR = null;
+  player.handL = null;
+  player.postureBones = null;
+
+  const cloned = SkeletonUtils.clone(sceneTemplate);
+  player.model = cloned;
+  player.root.add(cloned);
+  player.externalProfile = profile;
+  player.mixer = new THREE.AnimationMixer(cloned);
+  player.state = "locomotion";
+
+  const topBtn = document.getElementById("btn-switch-body");
+  if (topBtn) {
+    topBtn.textContent = `来源：${row.provider}`;
+  }
+  refreshAnimBrowser?.();
+  playPlayerClip(profile.slots.idle || profile.clipNames[0] || "", {
+    loop: true,
+    speed: 1.0,
+    fade: 0.08,
+    forceRestart: true
+  });
 }
 
 async function getWeaponTemplate(url) {
@@ -553,10 +607,13 @@ function updateAnimDetailCard(clipName) {
 // 播放并平滑融合玩家骨骼动作
 function playPlayerClip(clipName, { loop = true, speed = 1.0, fade = params.blendDuration, forceRestart = false } = {}) {
   if (!player.mixer) return 0.6;
-  const fallback = clipMap.has(clipName) ? clipName : "Idle_Loop";
+  const activeMap = player.externalProfile ? player.externalProfile.clipMap : clipMap;
+  const fallback = player.externalProfile
+    ? resolveExternalClipName(player.externalProfile, clipName)
+    : (clipMap.has(clipName) ? clipName : "Idle_Loop");
   let action = player.actions.get(fallback);
   if (!action) {
-    const clip = clipMap.get(fallback);
+    const clip = activeMap.get(fallback);
     if (!clip) return 0.6;
     action = player.mixer.clipAction(clip);
     player.actions.set(fallback, action);
@@ -1292,6 +1349,7 @@ function setupUI() {
     const show = drawerAnims.classList.contains("hidden");
     drawerAnims.classList.toggle("hidden", !show);
     drawerParams.classList.add("hidden");
+    sourceSwitcher?.close();
     btnOpenAnims.classList.toggle("active", show);
     btnOpenParams.classList.remove("active");
   });
@@ -1300,6 +1358,7 @@ function setupUI() {
     const show = drawerParams.classList.contains("hidden");
     drawerParams.classList.toggle("hidden", !show);
     drawerAnims.classList.add("hidden");
+    sourceSwitcher?.close();
     btnOpenParams.classList.toggle("active", show);
     btnOpenAnims.classList.remove("active");
   });
@@ -1311,6 +1370,21 @@ function setupUI() {
   document.getElementById("close-params").addEventListener("click", () => {
     drawerParams.classList.add("hidden");
     btnOpenParams.classList.remove("active");
+  });
+
+  // 初始化独立可恢复的「多来源素体切换器」
+  sourceSwitcher = initSourceSwitcher({
+    gltfLoader,
+    onActivateExternal: activateExternalCharacter,
+    onRestoreMain: () => switchPlayerBody(currentBodyIndex),
+    onDrawerToggle: (willShow) => {
+      if (willShow) {
+        drawerAnims.classList.add("hidden");
+        drawerParams.classList.add("hidden");
+        btnOpenAnims.classList.remove("active");
+        btnOpenParams.classList.remove("active");
+      }
+    }
   });
 
   // 手感滑块绑定
@@ -1684,13 +1758,29 @@ function populateAnimationBrowser() {
     exitAnimationPreview(true);
   });
 
+  function getActiveClips() {
+    if (player.externalProfile) {
+      return {
+        map: player.externalProfile.clipMap,
+        names: [...player.externalProfile.clipNames].sort((a, b) => a.localeCompare(b)),
+        isExternal: true
+      };
+    }
+    return { map: clipMap, names: orderedClips, isExternal: false };
+  }
+
   function renderList() {
+    const { map: activeMap, names: activeNames, isExternal } = getActiveClips();
+    document.getElementById("anim-total-count").textContent = String(activeNames.length);
+    const openBtn = document.getElementById("btn-open-anims");
+    if (openBtn) openBtn.textContent = `动作库 (${activeNames.length})`;
+
     const q = searchEl.value.trim().toLowerCase();
     listEl.innerHTML = "";
 
-    const filtered = orderedClips.filter((clipName) => {
+    const filtered = activeNames.filter((clipName) => {
       const meta = getAnimationMeta(clipName);
-      if (activeCat !== "all" && meta.cat !== activeCat) return false;
+      if (!isExternal && activeCat !== "all" && meta.cat !== activeCat) return false;
       if (q) {
         const hay = `${meta.zh} ${meta.desc} ${meta.catLabel} ${clipName}`.toLowerCase();
         return hay.includes(q);
@@ -1707,14 +1797,14 @@ function populateAnimationBrowser() {
       empty.style.fontSize = "12px";
       empty.style.color = "#94a3b8";
       empty.style.textAlign = "center";
-      empty.textContent = "没有找到匹配的动作，试试换个关键词（如 斩 / 闪避 / 手枪 / 坐）";
+      empty.textContent = "没有找到匹配的动作，试试换个关键词（如 斩 / 闪避 / walk / idle）";
       listEl.appendChild(empty);
       return;
     }
 
     for (const clipName of filtered) {
       const meta = getAnimationMeta(clipName);
-      const clip = clipMap.get(clipName);
+      const clip = activeMap.get(clipName);
       const durText = clip ? `${clip.duration.toFixed(2)}秒` : "";
       const chip = document.createElement("button");
       chip.type = "button";
@@ -1737,11 +1827,15 @@ function populateAnimationBrowser() {
     }
   }
 
-  renderList();
-  if (player.activeClipName) {
-    updateAnimDetailCard(player.activeClipName);
-    syncPreviewTimelineUI();
-  }
+  refreshAnimBrowser = () => {
+    renderList();
+    if (player.activeClipName) {
+      updateAnimDetailCard(player.activeClipName);
+      syncPreviewTimelineUI();
+    }
+  };
+
+  refreshAnimBrowser();
 }
 
 // 主循环更新
