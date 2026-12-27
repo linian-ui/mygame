@@ -1,0 +1,216 @@
+{
+  "license": "CC0-1.0",
+  "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "modelLicenseList": "https://vroid.pixiv.help/hc/en-us/articles/4402614652569",
+  "models": [
+    {
+      "id": "Yoru",
+      "name": "夜铃",
+      "path": "models/Yoru.glb",
+      "sha256": "d9e4fd663ec6aa562b24e899eeb9f1eb8261afa8026cb349c39f3b741eb07166",
+      "bytes": 12391800,
+      "triangles": 41590,
+      "joints": 119,
+      "humanoidJoints": 54,
+      "distinctMorphNames": 54,
+      "clips": 22,
+      "source": {
+        "author": "pixiv Inc.",
+        "sample": "HairSample_Female",
+        "titleInVRM": "HairSample_Female",
+        "url": "https://raw.githubusercontent.com/madjin/vrm-samples/e16eb187100149a315ad92c3c9968f1d5baa6c7d/vroid/beta/HairSample_Female.vrm",
+        "sha256": "adfd242317aaabc773f31f7fff7b013979fbb5baa47e97427a78913d9cb4e979",
+        "licenseURL": "https://vroid.pixiv.help/hc/en-us/articles/4402614652569",
+        "vrmMetadata": {
+          "licenseName": "CC0",
+          "allowedUserName": "Everyone",
+          "commercialUssageName": "Allow"
+        }
+      }
+    },
+    {
+      "id": "Fleur",
+      "name": "绯樱",
+      "path": "models/Fleur.glb",
+      "sha256": "02b14f843ead31210036ccb8efcf341d451991d4a5ed1523757cf3df94ba68f8",
+      "bytes": 11056992,
+      "triangles": 48212,
+      "joints": 162,
+      "humanoidJoints": 54,
+      "distinctMorphNames": 54,
+      "clips": 22,
+      "source": {
+        "author": "pixiv Inc.",
+        "sample": "β Ver AvatarSample_4",
+        "titleInVRM": "Victoria Rubin",
+        "url": "https://raw.githubusercontent.com/madjin/vrm-samples/e16eb187100149a315ad92c3c9968f1d5baa6c7d/vroid/beta/Victoria_Rubin.vrm",
+        "sha256": "b1372131bdbf233f46320146d565f342a7e4f6f4b8f2aefb301f1a283ec07e1e",
+        "licenseURL": "https://vroid.pixiv.help/hc/en-us/articles/360014900233",
+        "vrmMetadata": {
+          "licenseName": "CC0",
+          "allowedUserName": "Everyone",
+          "commercialUssageName": "Allow"
+        }
+      }
+    },
+    {
+      "id": "Nova",
+      "name": "星弦",
+      "path": "models/Nova.glb",
+      "sha256": "51b761fe0151bfd929e31abf26e7595d8f95d91a78c1b78fb971db236507f1de",
+      "bytes": 9379524,
+      "triangles": 39052,
+      "joints": 155,
+      "humanoidJoints": 54,
+      "distinctMorphNames": 54,
+      "clips": 22,
+      "source": {
+        "author": "pixiv Inc.",
+        "sample": "β Ver AvatarSample_3",
+        "titleInVRM": "Vita",
+        "url": "https://raw.githubusercontent.com/madjin/vrm-samples/e16eb187100149a315ad92c3c9968f1d5baa6c7d/vroid/beta/Vita.vrm",
+        "sha256": "f2bf78f28a24e2f75f5ca0b6c3b646654c394e4b03592dfaa0d0633ef0972b4d",
+        "licenseURL": "https://vroid.pixiv.help/hc/en-us/articles/360014900113",
+        "vrmMetadata": {
+          "licenseName": "CC0",
+          "allowedUserName": "Everyone",
+          "commercialUssageName": "Allow"
+        }
+      }
+    },
+    {
+      "id": "Kite",
+      "name": "凌风",
+      "path": "models/Kite.glb",
+      "sha256": "0998bf18eaa31dd23d3a9ba1440ef24cdb4f61496a6d4b89e547340a8e633149",
+      "bytes": 11398096,
+      "triangles": 33178,
+      "joints": 91,
+      "humanoidJoints": 54,
+      "distinctMorphNames": 52,
+      "clips": 22,
+      "source": {
+        "author": "pixiv Inc.",
+        "sample": "HairSample_Male",
+        "titleInVRM": "HairSample_Male",
+        "url": "https://raw.githubusercontent.com/madjin/vrm-samples/e16eb187100149a315ad92c3c9968f1d5baa6c7d/vroid/beta/HairSample_Male.vrm",
+        "sha256": "7aeca142dabbc26ba0f5b9c998c8f3cb6df341287d67788427ac837223785a3f",
+        "licenseURL": "https://vroid.pixiv.help/hc/en-us/articles/4402614652569",
+        "vrmMetadata": {
+          "licenseName": "CC0",
+          "allowedUserName": "Everyone",
+          "commercialUssageName": "Allow"
+        }
+      }
+    },
+    {
+      "id": "Mori",
+      "name": "森芽",
+      "path": "models/Mori.glb",
+      "sha256": "8b1126a703de4029912daebe8e85aca6ea96411324461e10fcbaeb2e8f8aa8e7",
+      "bytes": 12445472,
+      "triangles": 38474,
+      "joints": 152,
+      "humanoidJoints": 54,
+      "distinctMorphNames": 54,
+      "clips": 22,
+      "source": {
+        "author": "pixiv Inc.",
+        "sample": "β Ver AvatarSample_2",
+        "titleInVRM": "Vivi",
+        "url": "https://raw.githubusercontent.com/madjin/vrm-samples/e16eb187100149a315ad92c3c9968f1d5baa6c7d/vroid/beta/Vivi.vrm",
+        "sha256": "eaf902e041a7a810f1423599ae75682f61184ab6ef0206da9a8ed9caa8ec3a9d",
+        "licenseURL": "https://vroid.pixiv.help/hc/en-us/articles/360014900273",
+        "vrmMetadata": {
+          "licenseName": "CC0",
+          "allowedUserName": "Everyone",
+          "commercialUssageName": "Allow"
+        }
+      }
+    }
+  ],
+  "motions": {
+    "newClips": [
+      "Poise_Loop",
+      "Wave_Loop"
+    ],
+    "retargetedFrom": {
+      "author": "Quaternius",
+      "repository": "https://github.com/linian-ui/mygame",
+      "commit": "899371517297ee6ba86204424d2fc861f260312e",
+      "licenseFile": "assets/LICENSE_CC0_QUATERNIUS.txt",
+      "files": [
+        {
+          "source": "assets/characters/anims_1.glb",
+          "sha256": "e9bee98328bba0d9f4473f011adc4419cf40d8438bb039f00ed47f0f55842d53",
+          "clips": [
+            "Hit_Head",
+            "Idle_Loop",
+            "Idle_Talking_Loop",
+            "Interact",
+            "Jog_Fwd_Loop"
+          ]
+        },
+        {
+          "source": "assets/characters/anims_2.glb",
+          "sha256": "73003e8b0f7d734e8baf56ef98de143de9a07c3567ffcf1ebf8efe187ef5d1be",
+          "clips": [
+            "Punch_Cross",
+            "Punch_Jab"
+          ]
+        },
+        {
+          "source": "assets/characters/anims_3.glb",
+          "sha256": "df43af3585facf97557262966cdf7a41b48f229179ff1082c85dc61b527bdd25",
+          "clips": [
+            "Spell_Simple_Idle_Loop",
+            "Spell_Simple_Shoot",
+            "Sprint_Loop",
+            "Sword_Attack",
+            "Sword_Idle",
+            "Walk_Formal_Loop",
+            "Walk_Loop"
+          ]
+        },
+        {
+          "source": "assets/characters/anims_4.glb",
+          "sha256": "04d387b91a2aff68a3aa2692e0b66d200487efa687726fffbb16c8e1f01a02c1",
+          "clips": [
+            "Idle_No_Loop"
+          ]
+        },
+        {
+          "source": "assets/characters/anims_6.glb",
+          "sha256": "5782ae461455ad4a731d0b09f11c0226b47a6245343e1102feb07d30b9533c86",
+          "clips": [
+            "Sword_Block"
+          ]
+        },
+        {
+          "source": "assets/characters/anims_7.glb",
+          "sha256": "e784cb2496a14e4c1446f43adb6b8a9316c648ba399c843a9a178b60e6518504",
+          "clips": [
+            "Sword_Regular_Combo",
+            "Yes"
+          ]
+        },
+        {
+          "source": "assets/characters/mannequin_base.glb",
+          "sha256": "a12c6ab2642dae4997a8a041ccd61c5c506025a369aae41938b4335b629c39a1",
+          "clips": [
+            "Dance_Loop",
+            "Hit_Chest"
+          ]
+        }
+      ]
+    }
+  },
+  "accessory": {
+    "path": "Aster.glb",
+    "sha256": "9192f9a69761aa7b85291408b373bf33be0b952b0cb3230be2e0f6204a071d29",
+    "triangles": 5088,
+    "bytes": 85692,
+    "source": "Original mesh for this collection",
+    "attachment": "J_Bip_R_Hand"
+  }
+}
