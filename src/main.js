@@ -275,9 +275,10 @@ function styleMannequinMaterials(rootObj, tintHex = 0xd8dee9, emissiveHex = 0x00
 
 // 支持一键切换的同骨架 CC0 角色素体列表（均与 85 个 UAL 骨骼动作 100% 兼容）
 const CHARACTER_BODIES = [
-  { id: "female", label: "女性", file: "./assets/characters/female_base.glb", isTextured: true },
-  { id: "male", label: "男性", file: "./assets/characters/male_base.glb", isTextured: true },
-  { id: "mannequin", label: "人偶", file: "./assets/characters/mannequin_base.glb", isTextured: false }
+  { id: "mannequin_f", label: "纯白女偶", file: "./assets/characters/mannequin_female.glb", isTextured: false, tintHex: 0xf1f5f9 },
+  { id: "mannequin", label: "纯白男偶", file: "./assets/characters/mannequin_base.glb", isTextured: false, tintHex: 0xe2e8f0 },
+  { id: "female", label: "写实女素体", file: "./assets/characters/female_base.glb", isTextured: true },
+  { id: "male", label: "写实男素体", file: "./assets/characters/male_base.glb", isTextured: true }
 ];
 const bodyTemplateCache = new Map();
 let currentBodyIndex = 0;
@@ -345,7 +346,7 @@ async function switchPlayerBody(index, { equip = true } = {}) {
       }
     });
   } else {
-    styleMannequinMaterials(newModel, 0xe2e8f0, 0x000000);
+    styleMannequinMaterials(newModel, bodyCfg.tintHex ?? 0xe2e8f0, 0x000000);
   }
 
   newModel.traverse((n) => {
@@ -2271,15 +2272,16 @@ async function bootstrap() {
     }
     allClipNames.sort();
 
-    // 预加载女性/男性 CC0 人物素体，保证一键切换零卡顿
+    // 预加载纯白女偶与写实男女素体，保证一键切换零卡顿
     loadingBar.style.width = "76%";
-    loadingText.textContent = "正在加载免费 CC0 女性与男性人物素体...";
+    loadingText.textContent = "正在加载纯白女偶与 CC0 人物素体...";
     await Promise.all([
       getBodyTemplate(CHARACTER_BODIES[0]),
-      getBodyTemplate(CHARACTER_BODIES[1])
+      getBodyTemplate(CHARACTER_BODIES[2]),
+      getBodyTemplate(CHARACTER_BODIES[3])
     ]);
 
-    // 实例化玩家角色（默认女性素体，可一键切换男性/标准人偶）
+    // 实例化玩家角色（默认纯白女偶，可一键切换纯白男偶/写实男女素体）
     player.root.position.set(0, 0, 3.2);
     player.facingYaw = Math.PI;
     await switchPlayerBody(0, { equip: false });

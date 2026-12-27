@@ -36,7 +36,7 @@
   <header id="top-hud">
     <nav id="weapon-strip" class="weapon-strip" aria-label="武器切换"></nav>
     <div class="top-actions">
-      <button id="btn-switch-body" class="hud-btn active" type="button">素体：女性</button>
+      <button id="btn-switch-body" class="hud-btn active" type="button">素体：纯白女偶</button>
       <button id="btn-open-sources" class="hud-btn" type="button">素材来源</button>
       <button id="btn-toggle-ai" class="hud-btn" type="button">陪练AI：木桩</button>
       <button id="btn-open-anims" class="hud-btn" type="button">动作库 (85)</button>
@@ -128,15 +128,15 @@
     </div>
   </aside>
 
-  <!-- 侧边抽屉 1.5：全网多来源素体与配套资源体验切换（可随时恢复主力） -->
+  <!-- 侧边抽屉 1.5：精选写实与纯素体多来源切换（可随时恢复主力） -->
   <aside id="drawer-sources" class="side-drawer hidden" aria-label="多来源素体切换器">
     <div class="drawer-header">
-      <span class="drawer-title">多来源素体体验 (6 大来源 · 426 角色)</span>
+      <span class="drawer-title">精选写实 / 纯素体来源 (121 角色)</span>
       <button id="close-sources" class="drawer-close" type="button" aria-label="关闭">✕</button>
     </div>
     <div class="drawer-body">
       <div id="source-status-box" class="source-status-box">
-        当前：主力 Quaternius 素体（85 中文动作 + 7 武器）。点击下方来源即可切换体验。
+        当前：主力纯白女偶（85 中文动作 + 7 武器）。点击下方写实或纯素体来源即可切换体验。
       </div>
       <div class="preset-row" style="margin-bottom: 6px; gap: 5px;">
         <button id="btn-restore-main-source" class="mini-btn primary" type="button" style="flex: 1;">恢复主力素体</button>
@@ -144,7 +144,7 @@
         <a class="mini-btn" href="./全网素材/人物/" target="_blank" rel="noopener" style="text-decoration: none; text-align: center;">MPFB捏人</a>
       </div>
       <div id="source-provider-tabs" class="source-provider-tabs"></div>
-      <input id="source-search" class="anim-search" type="search" placeholder="搜索角色名（如 Female / Knight / City / office）..." />
+      <input id="source-search" class="anim-search" type="search" placeholder="搜索角色名（如 Female / City / Mannequin）..." />
       <div id="source-char-list" class="anim-list"></div>
     </div>
   </aside>
@@ -160,9 +160,10 @@
         <span>角色素体一键切换（CC0 同骨架）</span>
       </div>
       <div class="preset-row" style="margin-bottom: 10px;">
-        <button class="mini-btn primary" data-body-idx="0" type="button">女性素体</button>
-        <button class="mini-btn" data-body-idx="1" type="button">男性素体</button>
-        <button class="mini-btn" data-body-idx="2" type="button">标准人偶</button>
+        <button class="mini-btn primary" data-body-idx="0" type="button">纯白女偶</button>
+        <button class="mini-btn" data-body-idx="1" type="button">纯白男偶</button>
+        <button class="mini-btn" data-body-idx="2" type="button">写实女素体</button>
+        <button class="mini-btn" data-body-idx="3" type="button">写实男素体</button>
       </div>
 
       <div class="preset-row">

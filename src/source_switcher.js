@@ -4,12 +4,9 @@
 import * as THREE from "three";
 
 export const SOURCE_PROVIDERS = [
-  { key: "Rocketbox", label: "微软 Rocketbox", tag: "写实·175表情", featured: ["Female_Adult_01", "Female_Adult_02", "Male_Adult_01", "Female_Adult_05"] },
-  { key: "KayKit", label: "KayKit 冒险者", tag: "76战斗动作", featured: ["Knight", "Mage", "Rogue", "Barbarian", "Rogue_Hooded"] },
+  { key: "Rocketbox", label: "微软 Rocketbox", tag: "写实·175表情", featured: ["Female_Adult_01", "Female_Adult_02", "Female_Adult_05", "Male_Adult_01"] },
   { key: "MPFB", label: "MPFB 捏人", tag: "134形变", featured: ["City", "Runner"] },
-  { key: "Quaternius", label: "Quaternius 扩展", tag: "多造型", featured: ["cyberpunk_pack-Character", "modular_men-Adventurer", "modular_men-Casual"] },
-  { key: "Gobkit", label: "Gobkit 角色", tag: "224风格化", featured: ["officelady", "cashier", "foodcourier", "schoolkid"] },
-  { key: "Kenney", label: "Kenney 卡通", tag: "轻量内置动作", featured: ["blocky-characters-a", "blocky-characters-b", "blocky-characters-c"] }
+  { key: "Quaternius", label: "UAL 纯素体 (253动作)", tag: "高清纯素体", featured: ["Mannequin_F", "mannequin_base", "Superhero_female", "Superhero_male"] }
 ];
 
 let cachedLibrary = null;
